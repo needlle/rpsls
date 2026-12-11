@@ -88,6 +88,18 @@ impl HandSign {
             None
         }
     }
+
+    pub fn iter() -> impl Iterator<Item = HandSign> {
+        [
+            HandSign::Rock,
+            HandSign::Paper,
+            HandSign::Scissors,
+            HandSign::Lizard,
+            HandSign::Spock,
+        ]
+        .iter()
+        .copied()
+    }
 }
 
 impl Display for HandSign {
@@ -134,26 +146,30 @@ impl Game {
         }
     }
 
-    pub fn new_round(self: &mut Self, human_sign: HandSign) -> Round {
+    fn new_round(self: &mut Self, p1_sign: HandSign, p2_sign: HandSign) -> Round {
         if let GameStatus::Over(_) = self.status() {
             return Round::Unplayed;
         }
 
         let round: Round;
-        let computer_sign = get_random_sign();
 
-        let diff = (human_sign.value() + 5 - computer_sign.value()) % 5;
+        let diff = (p1_sign.value() + 5 - p2_sign.value()) % 5;
         if diff == 0 {
-            round = Round::Draw(human_sign)
+            round = Round::Draw(p1_sign)
         } else if diff <= 2 {
-            round = Round::Win(self.players.0, human_sign, computer_sign)
+            round = Round::Win(self.players.0, p1_sign, p2_sign)
         } else {
-            round = Round::Win(self.players.1, computer_sign, human_sign)
+            round = Round::Win(self.players.1, p2_sign, p1_sign)
         }
 
         self.rounds.push(round);
 
         round
+    }
+
+    pub fn play(self: &mut Self, player_sign: HandSign) -> Round {
+        let computer_sign = get_random_sign();
+        self.new_round(player_sign, computer_sign)
     }
 
     pub fn status(self: &Self) -> GameStatus {
