@@ -1,38 +1,36 @@
-use rpsls_core::{Game, GameStatus, HandSign, Player, PlayerKind, Round};
+use inquire::{Confirm, Select};
+use owo_colors::OwoColorize;
 
-fn get_player_name(player: &Player) -> String {
-    match player.kind {
-        PlayerKind::Human => "You".to_string(),
-        PlayerKind::Computer => "The computer".to_string(),
-    }
-}
+use rpsls_core::{Game, GameStatus, HandSign};
 
-fn print_round(round: &Round) {
-    match round {
-        Round::Unplayed => {
-            println!("The round was not played, the game is already over.")
-        }
-        Round::Draw(sign) => println!("{} vs {}... It's a draw !", sign, sign),
-        Round::Win(winner, winner_sign, looser_sign) => println!(
-            "{} {} {}... {} wins !",
-            winner_sign,
-            winner_sign.beats(*looser_sign).unwrap(),
-            looser_sign,
-            get_player_name(winner)
-        ),
-    }
-}
+mod formatter;
 
-fn main() {
+fn main() -> Result<(), inquire::InquireError> {
+    println!(
+        "\n{}",
+        "Welcome to Rock Paper Scissors Lizard Spock !".bold()
+    );
+    println!("You will play against the computer.");
+    println!("The first player to win 3 rounds wins the game.");
+    println!("Good luck !\n");
+
     let mut game = Game::new();
-    let mut is_over = false;
 
-    while !is_over {
-        let round = game.new_round(HandSign::Spock);
-        print_round(&round);
+    loop {
+        let picked_sign = Select::new("Pick a sign:", HandSign::ALL.to_vec()).prompt()?;
+        let round = game.play(picked_sign);
+        println!("\n{}", formatter::round(&round));
+        println!("{}", formatter::game_score(&game));
+
         if let GameStatus::Over(winner) = game.status() {
-            println!("{} wins the game !", get_player_name(&winner));
-            is_over = true;
+            println!("{}\n", formatter::over(&winner));
+
+            if Confirm::new("Play again?").with_default(true).prompt()? {
+                game = Game::new();
+            } else {
+                break;
+            }
         }
     }
+    Ok(())
 }

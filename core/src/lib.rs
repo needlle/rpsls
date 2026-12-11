@@ -52,6 +52,14 @@ pub enum HandSign {
 }
 
 impl HandSign {
+    pub const ALL: [HandSign; 5] = [
+        HandSign::Rock,
+        HandSign::Paper,
+        HandSign::Scissors,
+        HandSign::Lizard,
+        HandSign::Spock,
+    ];
+
     fn value(self) -> u8 {
         match self {
             // Circular order: each sign beats the 1 and 2 signs before it (mod 5)
@@ -88,6 +96,12 @@ impl HandSign {
             None
         }
     }
+
+    pub fn pick() -> HandSign {
+        let mut rng = rand::rng();
+        let index = rng.random_range(0..=4);
+        HandSign::ALL[index]
+    }
 }
 
 impl Display for HandSign {
@@ -116,7 +130,7 @@ pub enum GameStatus {
 
 pub struct Game {
     rounds: Vec<Round>,
-    players: (Player, Player),
+    pub players: (Player, Player),
 }
 
 impl Game {
@@ -134,21 +148,20 @@ impl Game {
         }
     }
 
-    pub fn new_round(self: &mut Self, human_sign: HandSign) -> Round {
+    fn new_round(self: &mut Self, p1_sign: HandSign, p2_sign: HandSign) -> Round {
         if let GameStatus::Over(_) = self.status() {
             return Round::Unplayed;
         }
 
         let round: Round;
-        let computer_sign = get_random_sign();
 
-        let diff = (human_sign.value() + 5 - computer_sign.value()) % 5;
+        let diff = (p1_sign.value() + 5 - p2_sign.value()) % 5;
         if diff == 0 {
-            round = Round::Draw(human_sign)
+            round = Round::Draw(p1_sign)
         } else if diff <= 2 {
-            round = Round::Win(self.players.0, human_sign, computer_sign)
+            round = Round::Win(self.players.0, p1_sign, p2_sign)
         } else {
-            round = Round::Win(self.players.1, computer_sign, human_sign)
+            round = Round::Win(self.players.1, p2_sign, p1_sign)
         }
 
         self.rounds.push(round);
@@ -156,7 +169,12 @@ impl Game {
         round
     }
 
-    pub fn status(self: &Self) -> GameStatus {
+    pub fn play(self: &mut Self, player_sign: HandSign) -> Round {
+        let computer_sign = HandSign::pick();
+        self.new_round(player_sign, computer_sign)
+    }
+
+    pub fn score(self: &Self) -> (u8, u8) {
         let mut p1_wins = 0;
         let mut p2_wins = 0;
 
@@ -169,6 +187,12 @@ impl Game {
             }
         }
 
+        (p1_wins, p2_wins)
+    }
+
+    pub fn status(self: &Self) -> GameStatus {
+        let (p1_wins, p2_wins) = self.score();
+
         if p1_wins >= 3 {
             GameStatus::Over(self.players.0)
         } else if p2_wins >= 3 {
@@ -176,15 +200,5 @@ impl Game {
         } else {
             GameStatus::Running
         }
-    }
-}
-
-fn get_random_sign() -> HandSign {
-    match rand::rng().random_range(0..=4) {
-        0 => HandSign::Rock,
-        1 => HandSign::Paper,
-        2 => HandSign::Scissors,
-        3 => HandSign::Lizard,
-        _ => HandSign::Spock,
     }
 }
